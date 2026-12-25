@@ -34,7 +34,7 @@ export default function OrdersModal({ onClose }) {
           <div>
             <h2 className="text-xl font-extrabold text-slate-900">My Orders &amp; Downloads</h2>
             <p className="text-xs text-slate-500">
-              Order ID, Email, ya UTR daalkar status aur download link dekhein
+              Enter your Order ID, Email, or UTR to check status and unlock your download
             </p>
           </div>
           <button
@@ -114,7 +114,7 @@ export default function OrdersModal({ onClose }) {
 
           {orders.length === 0 && (
             <div className="rounded-2xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">
-              Abhi koi order lookup result nahi mila.
+              No matching orders found yet.
             </div>
           )}
         </div>

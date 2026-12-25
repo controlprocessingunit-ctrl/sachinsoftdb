@@ -1,10 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AlertCircle,
   BookOpen,
   Check,
+  Cloud,
+  Download,
   Edit3,
   KeyRound,
   LayoutDashboard,
+  Loader2,
   LogOut,
   PackagePlus,
   ReceiptText,
@@ -22,6 +26,8 @@ export default function AdminPortal({ onDataChanged }) {
   const [overview, setOverview] = useState(null);
   const [activeTab, setActiveTab] = useState('OVERVIEW');
   const [statusMsg, setStatusMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [saving, setSaving] = useState(false);
 
   // Software editor state
   const [editingSoftware, setEditingSoftware] = useState(null);
@@ -53,13 +59,25 @@ export default function AdminPortal({ onDataChanged }) {
 
   // Settings & coupons state
   const [settingsForm, setSettingsForm] = useState({});
-  const [newPassword, setNewPassword] = useState('');
   const [couponCode, setCouponCode] = useState('');
   const [couponDiscount, setCouponDiscount] = useState('25');
 
   function flash(msg) {
+    setErrorMsg('');
     setStatusMsg(msg);
-    setTimeout(() => setStatusMsg(''), 3200);
+    setTimeout(() => setStatusMsg(''), 3500);
+  }
+
+  function showError(err) {
+    const msg = err?.message || 'Action failed. Please try again.';
+    if (msg.toLowerCase().includes('authentication') || msg.includes('401')) {
+      setStoredAdminToken('');
+      setToken('');
+      setOverview(null);
+      setLoginError('Session expired. Please sign in again.');
+      return;
+    }
+    setErrorMsg(msg);
   }
 
   async function loadOverview() {
@@ -82,6 +100,7 @@ export default function AdminPortal({ onDataChanged }) {
   async function handleLogin(e) {
     e.preventDefault();
     setLoginError('');
+    setSaving(true);
     try {
       const res = await api.adminLogin(password);
       setStoredAdminToken(res.token);
@@ -89,6 +108,8 @@ export default function AdminPortal({ onDataChanged }) {
       setPassword('');
     } catch (err) {
       setLoginError(err.message);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -113,6 +134,7 @@ export default function AdminPortal({ onDataChanged }) {
       highlights: (item.highlights || []).join('\n')
     });
     setSwFile(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function resetSoftwareForm() {
@@ -134,28 +156,44 @@ export default function AdminPortal({ onDataChanged }) {
 
   async function handleSaveSoftware(e) {
     e.preventDefault();
-    const fd = new FormData();
-    Object.entries(swForm).forEach(([k, v]) => fd.append(k, String(v)));
-    if (swFile) fd.append('binary', swFile);
+    setSaving(true);
+    setErrorMsg('');
+    try {
+      const fd = new FormData();
+      Object.entries(swForm).forEach(([k, v]) => fd.append(k, String(v)));
+      if (swFile) fd.append('binary', swFile);
 
-    if (editingSoftware) {
-      await api.adminUpdateSoftware(editingSoftware.id, fd);
-      flash('Software updated!');
-    } else {
-      await api.adminCreateSoftware(fd);
-      flash('New software published!');
+      if (editingSoftware) {
+        await api.adminUpdateSoftware(editingSoftware.id, fd);
+        flash(`Updated "${swForm.name}" successfully!`);
+      } else {
+        await api.adminCreateSoftware(fd);
+        flash(`Published "${swForm.name}" successfully!`);
+      }
+      resetSoftwareForm();
+      await loadOverview();
+      onDataChanged?.();
+    } catch (err) {
+      showError(err);
+    } finally {
+      setSaving(false);
     }
-    resetSoftwareForm();
-    await loadOverview();
-    onDataChanged?.();
   }
 
   async function handleDeleteSoftware(item) {
     if (!window.confirm(`Delete ${item.name}?`)) return;
-    await api.adminDeleteSoftware(item.id);
-    flash(`Deleted ${item.name}`);
-    await loadOverview();
-    onDataChanged?.();
+    setSaving(true);
+    try {
+      await api.adminDeleteSoftware(item.id);
+      flash(`Deleted ${item.name}`);
+      if (editingSoftware?.id === item.id) resetSoftwareForm();
+      await loadOverview();
+      onDataChanged?.();
+    } catch (err) {
+      showError(err);
+    } finally {
+      setSaving(false);
+    }
   }
 
   function startEditDiary(entry) {
@@ -169,6 +207,7 @@ export default function AdminPortal({ onDataChanged }) {
       pinned: Boolean(entry.pinned),
       content: entry.content || ''
     });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function resetDiaryForm() {
@@ -186,56 +225,157 @@ export default function AdminPortal({ onDataChanged }) {
 
   async function handleSaveDiary(e) {
     e.preventDefault();
-    if (editingDiary) {
-      await api.adminUpdateDiary(editingDiary.id, diaryForm);
-      flash('Diary entry updated!');
-    } else {
-      await api.adminCreateDiary(diaryForm);
-      flash('Diary entry published!');
+    setSaving(true);
+    setErrorMsg('');
+    try {
+      if (editingDiary) {
+        await api.adminUpdateDiary(editingDiary.id, diaryForm);
+        flash('Diary entry updated!');
+      } else {
+        await api.adminCreateDiary(diaryForm);
+        flash('Diary entry published!');
+      }
+      resetDiaryForm();
+      await loadOverview();
+      onDataChanged?.();
+    } catch (err) {
+      showError(err);
+    } finally {
+      setSaving(false);
     }
-    resetDiaryForm();
-    await loadOverview();
-    onDataChanged?.();
   }
 
   async function handleDeleteDiary(entry) {
     if (!window.confirm('Delete this diary note?')) return;
-    await api.adminDeleteDiary(entry.id);
-    flash('Diary entry deleted');
-    await loadOverview();
-    onDataChanged?.();
+    setSaving(true);
+    try {
+      await api.adminDeleteDiary(entry.id);
+      flash('Diary entry deleted');
+      if (editingDiary?.id === entry.id) resetDiaryForm();
+      await loadOverview();
+      onDataChanged?.();
+    } catch (err) {
+      showError(err);
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function handleApproveOrder(orderId) {
-    await api.adminApproveOrder(orderId);
-    flash(`Order ${orderId} approved! Download unlocked.`);
-    await loadOverview();
+    setSaving(true);
+    try {
+      await api.adminApproveOrder(orderId);
+      flash(`Order ${orderId} approved! Download unlocked.`);
+      await loadOverview();
+    } catch (err) {
+      showError(err);
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function handleRejectOrder(orderId) {
-    await api.adminRejectOrder(orderId);
-    flash(`Order ${orderId} rejected.`);
-    await loadOverview();
+    setSaving(true);
+    try {
+      await api.adminRejectOrder(orderId);
+      flash(`Order ${orderId} rejected.`);
+      await loadOverview();
+    } catch (err) {
+      showError(err);
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function handleSaveSettings(e) {
     e.preventDefault();
-    await api.adminSaveSettings({
-      ...settingsForm,
-      ...(newPassword.trim().length >= 6 ? { newAdminPassword: newPassword.trim() } : {})
-    });
-    setNewPassword('');
-    flash('Settings saved!');
-    await loadOverview();
-    onDataChanged?.();
+    setSaving(true);
+    setErrorMsg('');
+    try {
+      await api.adminSaveSettings(settingsForm);
+      flash('Settings saved!');
+      await loadOverview();
+      onDataChanged?.();
+    } catch (err) {
+      showError(err);
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function handleAddCoupon(e) {
     e.preventDefault();
-    await api.adminSaveCoupon({ code: couponCode, discountPercent: Number(couponDiscount) });
-    setCouponCode('');
-    flash('Coupon saved!');
-    await loadOverview();
+    setSaving(true);
+    try {
+      await api.adminSaveCoupon({ code: couponCode, discountPercent: Number(couponDiscount) });
+      setCouponCode('');
+      flash('Coupon saved!');
+      await loadOverview();
+    } catch (err) {
+      showError(err);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDeleteCoupon(code) {
+    setSaving(true);
+    try {
+      await api.adminDeleteCoupon(code);
+      flash(`Coupon ${code} removed`);
+      await loadOverview();
+    } catch (err) {
+      showError(err);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDownloadBackup() {
+    try {
+      const res = await fetch('/api/admin/backup', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) throw new Error('Failed to export backup');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sachinsoftdb-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      flash('Backup JSON downloaded!');
+    } catch (err) {
+      showError(err);
+    }
+  }
+
+  async function handleRestoreBackup(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setSaving(true);
+    try {
+      const text = await file.text();
+      const json = JSON.parse(text);
+      const res = await fetch('/api/admin/restore', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify(json)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || 'Restore failed');
+      flash('Backup restored successfully!');
+      await loadOverview();
+      onDataChanged?.();
+    } catch (err) {
+      showError(err);
+    } finally {
+      setSaving(false);
+    }
   }
 
   if (!token) {
@@ -249,7 +389,7 @@ export default function AdminPortal({ onDataChanged }) {
             Admin Portal Login
           </h1>
           <p className="mt-1 text-center text-xs text-slate-500">
-            Software upload, Digital Diary, aur UPI orders manage karne ke liye sign in karein.
+            Sign in to manage software uploads, Digital Diary posts, UPI orders, and site settings.
           </p>
 
           {loginError && (
@@ -272,15 +412,13 @@ export default function AdminPortal({ onDataChanged }) {
             </div>
             <button
               type="submit"
-              className="w-full rounded-xl bg-brand-500 py-3 text-sm font-bold text-white hover:bg-brand-600"
+              disabled={saving}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 py-3 text-sm font-bold text-white hover:bg-brand-600 disabled:opacity-60"
             >
-              Sign In to Admin Portal
+              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+              <span>Sign In to Admin Portal</span>
             </button>
           </form>
-
-          <div className="mt-4 rounded-xl bg-brand-50 p-3 text-[11px] text-brand-700">
-            First-time default password: <span className="font-mono font-bold">sachin@admin123</span> (Settings se badal sakte hain)
-          </div>
         </div>
       </div>
     );
@@ -302,22 +440,36 @@ export default function AdminPortal({ onDataChanged }) {
     { id: 'SETTINGS', label: 'Settings & UPI', icon: Settings }
   ];
 
+  const driveEnabled = Boolean(overview.driveSync?.enabled);
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold text-brand-950">Admin Control Center</h1>
           <p className="text-xs text-slate-500">
-            Manage software builds, digital diary logs, UPI payments &amp; site appearance
+            Manage software builds, Digital Diary entries, UPI payments &amp; site configuration
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold ${
+              driveEnabled
+                ? 'bg-mint-500/15 text-mint-600'
+                : 'bg-amber-100 text-amber-800'
+            }`}
+          >
+            <Cloud className="h-3.5 w-3.5" />
+            <span>{driveEnabled ? 'Cloud Sync: Active' : 'Cloud Sync: Local Only'}</span>
+          </span>
+
           {statusMsg && (
-            <span className="rounded-xl bg-mint-500/15 px-3.5 py-2 text-xs font-bold text-mint-600">
+            <span className="rounded-xl bg-mint-500/15 px-3.5 py-1.5 text-xs font-bold text-mint-600">
               {statusMsg}
             </span>
           )}
+
           <button
             onClick={handleLogout}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
@@ -327,6 +479,18 @@ export default function AdminPortal({ onDataChanged }) {
           </button>
         </div>
       </div>
+
+      {errorMsg && (
+        <div className="mt-4 flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+          <button onClick={() => setErrorMsg('')} className="text-rose-500 hover:text-rose-800">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       {/* Tabs */}
       <div className="mt-6 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
@@ -381,14 +545,16 @@ export default function AdminPortal({ onDataChanged }) {
                   </div>
                   <div className="flex gap-2">
                     <button
+                      disabled={saving}
                       onClick={() => handleApproveOrder(o.id)}
-                      className="rounded-lg bg-mint-500 px-3 py-1.5 text-xs font-bold text-white"
+                      className="rounded-lg bg-mint-500 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
                     >
                       Approve
                     </button>
                     <button
+                      disabled={saving}
                       onClick={() => handleRejectOrder(o.id)}
-                      className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white"
+                      className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
                     >
                       Reject
                     </button>
@@ -396,7 +562,7 @@ export default function AdminPortal({ onDataChanged }) {
                 </div>
               ))}
               {overview.orders.filter((o) => o.status === 'PENDING_VERIFICATION').length === 0 && (
-                <div className="text-xs text-slate-500">Koi pending UPI verification nahi hai.</div>
+                <div className="text-xs text-slate-500">No pending UPI verifications right now.</div>
               )}
             </div>
           </div>
@@ -408,11 +574,13 @@ export default function AdminPortal({ onDataChanged }) {
         <div className="mt-6 grid gap-6 lg:grid-cols-12">
           <form
             onSubmit={handleSaveSoftware}
-            className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-5"
+            className={`space-y-3 rounded-2xl border bg-white p-5 lg:col-span-5 ${
+              editingSoftware ? 'border-brand-500 ring-2 ring-brand-200' : 'border-slate-200'
+            }`}
           >
             <div className="flex items-center justify-between">
               <h2 className="text-base font-extrabold text-slate-900">
-                {editingSoftware ? `Edit: ${editingSoftware.name}` : 'Upload New Software'}
+                {editingSoftware ? `Editing: ${editingSoftware.name}` : 'Upload New Software'}
               </h2>
               {editingSoftware && (
                 <button
@@ -499,7 +667,7 @@ export default function AdminPortal({ onDataChanged }) {
 
             <textarea
               rows={3}
-              placeholder="Feature bullet points (ek line mein ek point)"
+              placeholder="Feature bullet points (one highlight per line)"
               value={swForm.highlights}
               onChange={(e) => setSwForm({ ...swForm, highlights: e.target.value })}
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
@@ -534,9 +702,11 @@ export default function AdminPortal({ onDataChanged }) {
 
             <button
               type="submit"
-              className="w-full rounded-xl bg-brand-500 py-2.5 text-sm font-bold text-white hover:bg-brand-600"
+              disabled={saving}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 py-2.5 text-sm font-bold text-white hover:bg-brand-600 disabled:opacity-60"
             >
-              {editingSoftware ? 'Save Changes' : 'Publish Software'}
+              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+              <span>{editingSoftware ? 'Save Changes' : 'Publish Software'}</span>
             </button>
           </form>
 
@@ -564,13 +734,15 @@ export default function AdminPortal({ onDataChanged }) {
                 <div className="flex gap-2">
                   <button
                     onClick={() => startEditSoftware(item)}
-                    className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
                   >
-                    <Edit3 className="h-4 w-4" />
+                    <Edit3 className="h-3.5 w-3.5" />
+                    <span>Edit</span>
                   </button>
                   <button
+                    disabled={saving}
                     onClick={() => handleDeleteSoftware(item)}
-                    className="rounded-lg border border-rose-200 p-2 text-rose-600 hover:bg-rose-50"
+                    className="rounded-lg border border-rose-200 p-2 text-rose-600 hover:bg-rose-50 disabled:opacity-50"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -586,7 +758,9 @@ export default function AdminPortal({ onDataChanged }) {
         <div className="mt-6 grid gap-6 lg:grid-cols-12">
           <form
             onSubmit={handleSaveDiary}
-            className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-5"
+            className={`space-y-3 rounded-2xl border bg-white p-5 lg:col-span-5 ${
+              editingDiary ? 'border-brand-500 ring-2 ring-brand-200' : 'border-slate-200'
+            }`}
           >
             <div className="flex items-center justify-between">
               <h2 className="text-base font-extrabold text-slate-900">
@@ -654,7 +828,7 @@ export default function AdminPortal({ onDataChanged }) {
             <textarea
               required
               rows={5}
-              placeholder="Write your diary entry / changelog / story..."
+              placeholder="Write your diary entry, changelog, or release story..."
               value={diaryForm.content}
               onChange={(e) => setDiaryForm({ ...diaryForm, content: e.target.value })}
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
@@ -671,9 +845,11 @@ export default function AdminPortal({ onDataChanged }) {
 
             <button
               type="submit"
-              className="w-full rounded-xl bg-brand-500 py-2.5 text-sm font-bold text-white hover:bg-brand-600"
+              disabled={saving}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 py-2.5 text-sm font-bold text-white hover:bg-brand-600 disabled:opacity-60"
             >
-              {editingDiary ? 'Update Diary Entry' : 'Publish Diary Entry'}
+              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+              <span>{editingDiary ? 'Update Diary Entry' : 'Publish Diary Entry'}</span>
             </button>
           </form>
 
@@ -698,8 +874,9 @@ export default function AdminPortal({ onDataChanged }) {
                       <Edit3 className="h-3.5 w-3.5" />
                     </button>
                     <button
+                      disabled={saving}
                       onClick={() => handleDeleteDiary(entry)}
-                      className="rounded-lg border border-rose-200 p-1.5 text-rose-600"
+                      className="rounded-lg border border-rose-200 p-1.5 text-rose-600 disabled:opacity-50"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -748,16 +925,18 @@ export default function AdminPortal({ onDataChanged }) {
                 </span>
                 {o.status !== 'APPROVED' && (
                   <button
+                    disabled={saving}
                     onClick={() => handleApproveOrder(o.id)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-mint-500 px-3 py-1.5 text-xs font-bold text-white"
+                    className="inline-flex items-center gap-1 rounded-lg bg-mint-500 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
                   >
                     <Check className="h-3.5 w-3.5" /> Approve
                   </button>
                 )}
                 {o.status !== 'REJECTED' && (
                   <button
+                    disabled={saving}
                     onClick={() => handleRejectOrder(o.id)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white"
+                    className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
                   >
                     <X className="h-3.5 w-3.5" /> Reject
                   </button>
@@ -767,7 +946,7 @@ export default function AdminPortal({ onDataChanged }) {
           ))}
           {overview.orders.length === 0 && (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
-              Abhi tak koi paid order nahi aaya hai.
+              No paid orders received yet.
             </div>
           )}
         </div>
@@ -880,77 +1059,91 @@ export default function AdminPortal({ onDataChanged }) {
               <span>Auto-approve orders as soon as buyer submits UTR (otherwise manual Admin review)</span>
             </label>
 
-            <div>
-              <label className="text-xs font-bold text-slate-700">
-                Change Admin Password (leave blank to keep current)
-              </label>
-              <input
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Min 6 characters"
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-              />
-            </div>
-
             <button
               type="submit"
-              className="rounded-xl bg-brand-500 px-6 py-2.5 text-sm font-bold text-white hover:bg-brand-600"
+              disabled={saving}
+              className="flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-2.5 text-sm font-bold text-white hover:bg-brand-600 disabled:opacity-60"
             >
-              Save Settings
+              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+              <span>Save Settings</span>
             </button>
           </form>
 
-          {/* Coupons */}
-          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-5">
-            <h2 className="text-base font-extrabold text-slate-900">Discount Coupons</h2>
-            <form onSubmit={handleAddCoupon} className="flex gap-2">
-              <input
-                required
-                type="text"
-                placeholder="CODE (e.g. SAVE50)"
-                value={couponCode}
-                onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                className="flex-1 rounded-xl border border-slate-200 px-3 py-2 font-mono text-xs uppercase"
-              />
-              <input
-                required
-                type="number"
-                min="1"
-                max="100"
-                value={couponDiscount}
-                onChange={(e) => setCouponDiscount(e.target.value)}
-                className="w-20 rounded-xl border border-slate-200 px-2.5 py-2 text-xs"
-              />
-              <button
-                type="submit"
-                className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white"
-              >
-                Add
-              </button>
-            </form>
-
-            <div className="space-y-2">
-              {overview.coupons.map((c) => (
-                <div
-                  key={c.code}
-                  className="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5"
+          {/* Coupons & Backup */}
+          <div className="space-y-4 lg:col-span-5">
+            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6">
+              <h2 className="text-base font-extrabold text-slate-900">Discount Coupons</h2>
+              <form onSubmit={handleAddCoupon} className="flex gap-2">
+                <input
+                  required
+                  type="text"
+                  placeholder="CODE (e.g. SAVE50)"
+                  value={couponCode}
+                  onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                  className="flex-1 rounded-xl border border-slate-200 px-3 py-2 font-mono text-xs uppercase"
+                />
+                <input
+                  required
+                  type="number"
+                  min="1"
+                  max="100"
+                  value={couponDiscount}
+                  onChange={(e) => setCouponDiscount(e.target.value)}
+                  className="w-20 rounded-xl border border-slate-200 px-2.5 py-2 text-xs"
+                />
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
                 >
-                  <div>
-                    <span className="font-mono text-xs font-extrabold text-brand-700">{c.code}</span>
-                    <span className="ml-2 text-xs text-slate-600">{c.discountPercent}% OFF</span>
-                  </div>
-                  <button
-                    onClick={async () => {
-                      await api.adminDeleteCoupon(c.code);
-                      await loadOverview();
-                    }}
-                    className="text-xs font-bold text-rose-600 hover:underline"
+                  Add
+                </button>
+              </form>
+
+              <div className="space-y-2">
+                {overview.coupons.map((c) => (
+                  <div
+                    key={c.code}
+                    className="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5"
                   >
-                    Remove
-                  </button>
-                </div>
-              ))}
+                    <div>
+                      <span className="font-mono text-xs font-extrabold text-brand-700">{c.code}</span>
+                      <span className="ml-2 text-xs text-slate-600">{c.discountPercent}% OFF</span>
+                    </div>
+                    <button
+                      disabled={saving}
+                      onClick={() => handleDeleteCoupon(c.code)}
+                      className="text-xs font-bold text-rose-600 hover:underline disabled:opacity-50"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6">
+              <h2 className="text-base font-extrabold text-slate-900">Data Backup &amp; Cloud Sync</h2>
+              <p className="text-xs text-slate-500">
+                {driveEnabled
+                  ? 'Google Drive auto-sync is enabled. All prices, orders, and diary updates are backed up automatically.'
+                  : 'Google Drive sync is not configured yet. Export or restore a JSON snapshot anytime.'}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadBackup}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-brand-600"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Export Backup JSON</span>
+                </button>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>Restore Backup JSON</span>
+                  <input type="file" accept=".json" className="hidden" onChange={handleRestoreBackup} />
+                </label>
+              </div>
             </div>
           </div>
         </div>

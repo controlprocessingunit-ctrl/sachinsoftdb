@@ -17,20 +17,20 @@ import { formatBytes } from '../api.js';
 
 const FAQS = [
   {
-    q: 'Software download karke install kaise karein?',
-    a: 'Android `.apk` files ko download karke tap karein aur agar browser puche to "Install from Unknown Sources" allow karein. Windows `.exe` tools portable hain — seedhe double-click karke chalayein.'
+    q: 'How do I install downloaded software?',
+    a: 'For Android (.apk) files, open the downloaded file and allow "Install from Unknown Sources" if prompted. For Windows (.exe) tools, simply double-click the portable executable to run it.'
   },
   {
-    q: 'Pro / Paid apps ke liye UPI payment kaise kaam karta hai?',
-    a: '"Buy & Download" par click karne par live UPI QR code aur Order ID generate hota hai. GPay, PhonePe ya Paytm se pay karke 12-digit UTR number submit karein. Verify hote hi "My Orders" mein Download button unlock ho jaata hai.'
+    q: 'How does UPI payment work for Pro editions?',
+    a: 'Clicking "Buy" generates a live UPI QR code and unique Order ID. Pay using GPay, PhonePe, or Paytm and submit your 12-digit UTR reference number. Once verified, the Download button unlocks inside "My Orders".'
   },
   {
-    q: 'Digital Diary section kis liye hai?',
-    a: 'Har software ke peeche ki kahani, naye updates, bugfixes aur dev notes aapko Digital Diary mein milte hain — bilkul ek live developer journal ki tarah.'
+    q: 'What is the Digital Diary section for?',
+    a: 'Every tool comes with release notes, bugfix logs, and the story behind why it was built — organized chronologically like a live developer journal.'
   },
   {
-    q: 'Kya naye updates free milte hain?',
-    a: 'Haan! Jo bhi free ya Pro software aap download/unlock karte hain, uske future bugfix builds aap isi portal aur Digital Diary se pa sakte hain.'
+    q: 'Do I get future updates?',
+    a: 'Yes! Any free or unlocked Pro software receives future bugfix builds right here in the catalog and Digital Diary.'
   }
 ];
 
@@ -74,15 +74,16 @@ export default function StorefrontPage({
           <div className="lg:col-span-7">
             <div className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white px-3.5 py-1.5 text-xs font-bold text-brand-600 shadow-sm">
               <Sparkles className="h-3.5 w-3.5" />
-              <span>{settings?.heroBadge || 'Built with ❤️ • Verified Offline Utilities'}</span>
+              <span>{settings?.heroBadge || 'Built with ❤️ • 100% Tested Offline & Utility Software'}</span>
             </div>
 
             <h1 className="mt-5 text-4xl font-extrabold leading-[1.12] tracking-tight text-brand-950 sm:text-5xl">
-              {settings?.heroTitle || 'Apne Softwares. Ek Digital Diary.'}
+              {settings?.heroTitle || 'Your Software Hub. One Digital Diary.'}
             </h1>
 
             <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
-              {settings?.heroSubtitle}
+              {settings?.heroSubtitle ||
+                'Download tested Android APKs and Windows utilities directly, read the dev story behind every release, and unlock Pro editions instantly via UPI.'}
             </p>
 
             <div className="mt-6 grid gap-2.5 sm:grid-cols-2">
@@ -90,7 +91,7 @@ export default function StorefrontPage({
                 'Direct APK & EXE downloads — zero spam ads',
                 'Instant UPI QR checkout for Pro editions',
                 'Live Digital Diary with release notes & dev log',
-                '100% owner-maintained via Admin Portal'
+                'Maintained and updated directly via Admin Portal'
               ].map((point) => (
                 <div key={point} className="flex items-center gap-2 text-sm font-medium text-slate-700">
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-mint-500/15 text-mint-600">
@@ -119,7 +120,7 @@ export default function StorefrontPage({
             </div>
           </div>
 
-          {/* Right Hero Featured Showcase Card (Hostinger Spotlight Style) */}
+          {/* Right Hero Featured Showcase Card */}
           <div className="lg:col-span-5">
             {featuredApp && (
               <div className="rounded-3xl border border-brand-200/80 bg-white p-6 shadow-xl shadow-brand-900/10">
@@ -169,7 +170,7 @@ export default function StorefrontPage({
                   >
                     {featuredApp.priceInr > 0
                       ? `Unlock Pro • ₹${featuredApp.priceInr}`
-                      : 'Download APK Now'}
+                      : 'Download Now'}
                   </button>
                   <button
                     onClick={() => onInspectSoftware(featuredApp)}
@@ -206,7 +207,7 @@ export default function StorefrontPage({
         </div>
       </section>
 
-      {/* Software Store Catalog (Hostinger Pricing / Plan Card Layout) */}
+      {/* Software Store Catalog */}
       <section id="catalog" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
@@ -217,7 +218,7 @@ export default function StorefrontPage({
               Choose Your Utility &amp; Download Instantly
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Har app offline-tested aur clean hai — Free tools 1-click mein aur Pro tools instant UPI se unlock karein.
+              Every build is offline-tested and ad-free — download free tools in one click or unlock Pro editions via UPI.
             </p>
           </div>
 
@@ -364,12 +365,12 @@ export default function StorefrontPage({
 
         {filteredSoftware.length === 0 && (
           <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
-            Koi software match nahi hua — search clear karke dubara dekhein.
+            No matching software found — try clearing your search or filter.
           </div>
         )}
       </section>
 
-      {/* Hostinger-style Deep Violet Digital Diary Preview Band */}
+      {/* Deep Violet Digital Diary Preview Band */}
       <section className="hostinger-dark-band py-16 text-white">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -379,10 +380,10 @@ export default function StorefrontPage({
                 Digital Software Diary
               </span>
               <h2 className="mt-3 text-3xl font-extrabold tracking-tight">
-                Har Build Ke Peeche Ek Kahani &amp; Changelog
+                Stories, Release Notes &amp; Changelogs Behind Every Build
               </h2>
               <p className="mt-1 max-w-2xl text-sm text-slate-300">
-                Yeh sirf download page nahi, meri digital diary hai — naye features, bugfixes aur dev notes yahan roz update hote hain.
+                More than a download catalog — this is a living digital diary documenting new releases, improvements, and dev notes.
               </p>
             </div>
             <button
@@ -443,7 +444,7 @@ export default function StorefrontPage({
             <span>Help &amp; FAQ</span>
           </div>
           <h2 className="mt-1 text-2xl font-extrabold text-brand-950 sm:text-3xl">
-            Aksar Pooche Jaane Wale Sawaal
+            Frequently Asked Questions
           </h2>
         </div>
 

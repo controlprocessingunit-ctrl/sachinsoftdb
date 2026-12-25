@@ -41,7 +41,7 @@ export default function DiarySection({
             Release Notes, Dev Stories &amp; Daily Logs
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Har software update ki timeline, problem-solving story aur direct download links.
+            Chronological timeline of every software update, story, and direct download link.
           </p>
         </div>
         <button
@@ -139,7 +139,7 @@ export default function DiarySection({
 
         {filtered.length === 0 && (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-            Is filter mein koi diary entry nahi mili.
+            No diary entries match this filter.
           </div>
         )}
       </div>

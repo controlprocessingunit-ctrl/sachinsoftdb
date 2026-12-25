@@ -144,7 +144,7 @@ export default function CheckoutModal({ software, settings, onClose, onOpenOrder
 
             <div>
               <label className="text-xs font-bold text-slate-700">
-                Email Address * (Order lookup ke liye)
+                Email Address * (used for order lookup)
               </label>
               <input
                 required
@@ -237,7 +237,7 @@ export default function CheckoutModal({ software, settings, onClose, onOpenOrder
             <form onSubmit={handleSubmitUtr} className="space-y-3">
               <div>
                 <label className="text-xs font-bold text-slate-700">
-                  Payment karne ke baad 12-digit UTR / Ref ID daalein *
+                  Enter 12-digit UTR / Transaction Reference ID after paying *
                 </label>
                 <input
                   required
@@ -273,7 +273,7 @@ export default function CheckoutModal({ software, settings, onClose, onOpenOrder
                   Download Unlocked!
                 </h3>
                 <p className="mt-1 text-sm text-slate-600">
-                  Order <span className="font-mono font-bold">{orderState.id}</span> approved hai. Neeche se turant download karein.
+                  Order <span className="font-mono font-bold">{orderState.id}</span> is approved. Download your software below.
                 </p>
                 <a
                   href={`/api/public/download/${orderState.softwareId}?token=${encodeURIComponent(
@@ -292,8 +292,8 @@ export default function CheckoutModal({ software, settings, onClose, onOpenOrder
                 </h3>
                 <p className="mt-1 text-sm text-slate-600">
                   Order <span className="font-mono font-bold">{orderState.id}</span> (UTR:{' '}
-                  <span className="font-mono">{orderState.utr}</span>) Admin review mein hai. Approve hote hi aap{' '}
-                  <strong>My Orders</strong> se download kar sakte hain.
+                  <span className="font-mono">{orderState.utr}</span>) is pending admin review. Once approved, you can download it from{' '}
+                  <strong>My Orders</strong>.
                 </p>
                 <button
                   onClick={() => {
