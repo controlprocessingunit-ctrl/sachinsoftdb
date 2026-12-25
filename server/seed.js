@@ -3,6 +3,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { hashPassword } from './auth.js';
 
+export const FIXED_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Sach@1104151';
+
 function fileSizeOrDefault(filePath, fallback) {
   try {
     return fs.statSync(filePath).size;
@@ -16,9 +18,9 @@ function buildWorkspaceBinaryCatalog(workspaceRoot, bundledDir) {
     {
       id: 'sw_bachatbox',
       name: 'BachatBox',
-      tagline: 'Smart Gullak, Streak & Daily Expense Guard',
+      tagline: 'Smart Piggy Bank, Streaks & Daily Expense Guard',
       description:
-        'Apne daily savings ko track karne ka sabse aasan offline Android app. Isme Jhatpat Bachat quick-save buttons, Skip & Save impulse blocker, 50/30/20 rule calculator, aur interactive 30-day saving challenges shamil hain.',
+        'A clean offline Android app for tracking daily savings. Includes Quick Save buttons, an Impulse Saver (Skip & Save) tracker, a 50/30/20 budget split calculator, and interactive 30-day saving challenges.',
       platform: 'Android',
       category: 'Finance',
       version: '1.0.0',
@@ -27,7 +29,7 @@ function buildWorkspaceBinaryCatalog(workspaceRoot, bundledDir) {
       featured: true,
       fileName: 'BachatBox.apk',
       highlights: [
-        'One-tap +₹50 / +₹100 / +₹500 Gullak save',
+        'One-tap +₹50 / +₹100 / +₹500 quick save',
         'Beat Impulse Spend & Zero-Spend Day tracker',
         '50/30/20 rule + Safe-to-Spend-Today meter',
         '100% offline privacy + CSV report export'
@@ -36,9 +38,9 @@ function buildWorkspaceBinaryCatalog(workspaceRoot, bundledDir) {
     {
       id: 'sw_beamtophone',
       name: 'BeamToPhone (Android)',
-      tagline: 'High-Speed Local Wi-Fi File & Clipboard Beam',
+      tagline: 'High-Speed Local Wi-Fi File & Clipboard Transfer',
       description:
-        'Bina cable aur bina internet ke PC aur Phone ke beech files, photos, aur text clipboard turant share karein. QR code scan karke seconds mein connect hota hai.',
+        'Transfer files, photos, and clipboard text between your PC and Android phone over local Wi-Fi without cables or internet. Scan a QR code to pair in seconds.',
       platform: 'Android',
       category: 'Utilities',
       version: '1.1.0',
@@ -48,7 +50,7 @@ function buildWorkspaceBinaryCatalog(workspaceRoot, bundledDir) {
       fileName: 'BeamToPhone.apk',
       highlights: [
         'Zero internet required — pure local Wi-Fi speed',
-        'QR scan instant pairing with PC companion',
+        'Instant QR scan pairing with PC companion',
         'Bidirectional clipboard & bulk file transfer',
         'Lightweight 6.3 MB ad-free build'
       ]
@@ -58,7 +60,7 @@ function buildWorkspaceBinaryCatalog(workspaceRoot, bundledDir) {
       name: 'BeamToPhone PC Client',
       tagline: 'Windows Companion EXE for BeamToPhone',
       description:
-        'Windows desktop aur laptop ke liye lightweight BeamToPhone client. Apne PC se seedhe Android phone par files drag-and-drop karke bhejein.',
+        'A lightweight Windows desktop companion for BeamToPhone. Drag and drop files straight from your PC to your Android phone over local Wi-Fi.',
       platform: 'Windows',
       category: 'Utilities',
       version: '1.1.0',
@@ -68,7 +70,7 @@ function buildWorkspaceBinaryCatalog(workspaceRoot, bundledDir) {
       fileName: 'BeamToPhone.exe',
       highlights: [
         'Portable 65 KB Windows executable',
-        'Instant drag & drop file beaming',
+        'Instant drag & drop file transfer',
         'Works alongside BeamToPhone Android APK',
         'No background bloatware'
       ]
@@ -78,7 +80,7 @@ function buildWorkspaceBinaryCatalog(workspaceRoot, bundledDir) {
       name: 'DebitPulse',
       tagline: 'Real-Time UPI & Bank Debit Alert Monitor',
       description:
-        'Har UPI transaction aur bank debit par clean visual summary. Apne GPay, PhonePe, Paytm, aur card kharchon ka instant hisaab ek jagah dekhein.',
+        'Clean visual summaries for every UPI transaction and bank debit. Track GPay, PhonePe, Paytm, and card expenses in one organized offline dashboard.',
       platform: 'Android',
       category: 'Finance',
       version: '1.0.0',
@@ -87,7 +89,7 @@ function buildWorkspaceBinaryCatalog(workspaceRoot, bundledDir) {
       featured: true,
       fileName: 'DebitPulse.apk',
       highlights: [
-        'Bank & UPI app wise smart categorization',
+        'Bank & UPI app smart categorization',
         'Self-transfer detection rules',
         'Monthly & daily spend insights',
         'Offline local storage, zero cloud tracking'
@@ -98,7 +100,7 @@ function buildWorkspaceBinaryCatalog(workspaceRoot, bundledDir) {
       name: 'WiFiPrintMaster',
       tagline: 'Wireless Document & Photo Printing Utility',
       description:
-        'Apne Android phone se Wi-Fi printers par seedhe PDF, receipts, aur photos print karein — fast layout preview aur printer auto-discovery ke saath.',
+        'Print PDFs, receipts, and photos directly from your Android phone to Wi-Fi printers with fast layout preview and automatic printer discovery.',
       platform: 'Android',
       category: 'Productivity',
       version: '1.2.0',
@@ -118,7 +120,7 @@ function buildWorkspaceBinaryCatalog(workspaceRoot, bundledDir) {
       name: 'RarExtractPro',
       tagline: 'Fast RAR, ZIP & 7z Archive Extractor',
       description:
-        'Bade RAR, ZIP, aur password-protected archives ko phone par tezi se extract aur manage karne ka pro tool.',
+        'Extract and manage large RAR, ZIP, and password-protected archives quickly right on your Android device.',
       platform: 'Android',
       category: 'Utilities',
       version: '1.0.0',
@@ -138,7 +140,7 @@ function buildWorkspaceBinaryCatalog(workspaceRoot, bundledDir) {
       name: 'OtpFlash',
       tagline: 'Instant OTP Reader & Quick Copy Overlay',
       description:
-        'Incoming OTP SMS ko turant highlight karke 1-tap copy aur auto-clear capability ke saath productivity badhayein.',
+        'Boost productivity by highlighting incoming OTP SMS messages instantly with one-tap copy and automatic cleanup.',
       platform: 'Android',
       category: 'Utilities',
       version: '1.0.0',
@@ -149,7 +151,7 @@ function buildWorkspaceBinaryCatalog(workspaceRoot, bundledDir) {
       highlights: [
         'Instant OTP extraction & 1-tap copy',
         'Clean minimal history log',
-        'Battery friendly background listener',
+        'Battery-friendly background listener',
         '100% offline — SMS never leaves device'
       ]
     },
@@ -158,7 +160,7 @@ function buildWorkspaceBinaryCatalog(workspaceRoot, bundledDir) {
       name: 'PdfShelf',
       tagline: 'Organized Offline PDF Library & Reader',
       description:
-        'Apne sabhi notes, bills, eBooks aur study PDFs ko shelves aur tags mein sajayein aur distraction-free padhein.',
+        'Organize notes, invoices, eBooks, and study PDFs into custom shelves and tags for fast, distraction-free reading.',
       platform: 'Android',
       category: 'Productivity',
       version: '1.0.0',
@@ -178,7 +180,7 @@ function buildWorkspaceBinaryCatalog(workspaceRoot, bundledDir) {
       name: 'GmailVaultPDF',
       tagline: 'Save & Archive Important Bills & PDFs',
       description:
-        'Important email invoices aur PDF documents ko structured local vault mein save karein taaki zaroorat padne par turant mil sakein.',
+        'Save important email invoices and PDF documents into a structured local vault so you can find them whenever needed.',
       platform: 'Android',
       category: 'Productivity',
       version: '1.0.0',
@@ -198,7 +200,7 @@ function buildWorkspaceBinaryCatalog(workspaceRoot, bundledDir) {
       name: 'SafeVault Offline (SACHIN_SM)',
       tagline: 'Encrypted Local Password & Secret Notes Vault',
       description:
-        'Apne passwords, PINs, aur private notes ko bina kisi cloud server ke phone mein encrypted vault ke andar surakshit rakhein.',
+        'Keep passwords, PINs, and private notes protected inside an encrypted local vault with zero cloud storage.',
       platform: 'Android',
       category: 'Security',
       version: '1.0.0',
@@ -210,7 +212,7 @@ function buildWorkspaceBinaryCatalog(workspaceRoot, bundledDir) {
         'Zero-cloud offline encrypted storage',
         'PIN / Biometric vault lock',
         'Encrypted local backup & restore',
-        'Clean categorization for accounts'
+        'Clean account categorization'
       ]
     },
     {
@@ -218,7 +220,7 @@ function buildWorkspaceBinaryCatalog(workspaceRoot, bundledDir) {
       name: 'PO/HO Master',
       tagline: 'Field & Branch Office Operations Companion',
       description:
-        'PO aur HO workflows, daily records, aur field reporting ko streamline karne ke liye dedicated Android utility.',
+        'Dedicated Android utility to streamline PO/HO workflows, daily records, and field reporting.',
       platform: 'Android',
       category: 'Business',
       version: '1.0.0',
@@ -276,7 +278,7 @@ export function createInitialStore(workspaceRoot, bundledDir) {
   const diary = [
     {
       id: 'diary_1',
-      title: 'Welcome to My Software Diary — Kyun banaya yeh platform?',
+      title: 'Welcome to My Software Diary — Why I Built This Platform',
       tag: 'Story',
       mood: '✨',
       softwareId: 'sw_bachatbox',
@@ -284,7 +286,7 @@ export function createInitialStore(workspaceRoot, bundledDir) {
       likes: 42,
       dateLabel: '2026-12-24',
       content:
-        'Main roz kuch naye tools aur Android/PC utilities banata hoon jo real-life problems solve karein — chahe paise bachana ho, bina cable ke files bhejni ho, ya Wi-Fi se direct print nikalna ho. Yeh site meri digital diary bhi hai aur download hub bhi: yahan aapko har app ka latest build, uske peeche ki kahani, aur har update ka changelog milega.',
+        'I build practical Android and Windows utilities to solve everyday problems — from tracking savings and transferring files without cables to printing wirelessly over Wi-Fi. This site works as both my software download hub and a digital release diary where every build, changelog, and story lives in one place.',
       createdAt: now - 3600000
     },
     {
@@ -297,12 +299,12 @@ export function createInitialStore(workspaceRoot, bundledDir) {
       likes: 28,
       dateLabel: '2026-12-24',
       content:
-        'Aaj WiFiPrintMaster ka naya build release kiya hai. Purane version mein kuch network printers ko detect hone mein 4–5 seconds lagte the; ab local mDNS discovery ko optimize kiya hai jisse print preview aur page scaling turant open hota hai.',
+        'Released a new build of WiFiPrintMaster today. Previously, some network printers took 4–5 seconds to appear; local mDNS discovery is now optimized so print previews and page scaling open almost instantaneously.',
       createdAt: now - 18 * 3600000
     },
     {
       id: 'diary_3',
-      title: 'BachatBox v1.0 — Gullak + 50/30/20 Rule in One Offline App',
+      title: 'BachatBox v1.0 — Piggy Bank + 50/30/20 Rule in One Offline App',
       tag: 'Release',
       mood: '🪙',
       softwareId: 'sw_bachatbox',
@@ -310,7 +312,7 @@ export function createInitialStore(workspaceRoot, bundledDir) {
       likes: 35,
       dateLabel: '2026-12-19',
       content:
-        'Paise bachane ke liye complex spreadsheets ki zaroorat nahi hoti. BachatBox mein maine "Skip & Save" feature dala hai — jab bhi aap bahar ka khana ya impulse buy skip karte hain, ek tap mein woh paisa aapki Gullak mein jud jaata hai aur streak badhti hai.',
+        'Saving money does not require complicated spreadsheets. BachatBox includes a "Skip & Save" feature — whenever you skip ordering out or an impulse purchase, one tap drops that exact amount into your digital piggy bank and extends your streak.',
       createdAt: now - 5 * 86400000
     },
     {
@@ -323,7 +325,7 @@ export function createInitialStore(workspaceRoot, bundledDir) {
       likes: 19,
       dateLabel: '2026-12-18',
       content:
-        'Har baar phone se laptop par APK ya photos bhejne ke liye USB dhoondhna irritating tha. Isliye 65 KB ka Windows EXE aur Android APK pair banaya — bas QR scan karo aur local Wi-Fi par full speed transfer shuru!',
+        'Hunting for a USB cable every time you want to send an APK or photo from your laptop to your phone gets old fast. That is why I built this 65 KB Windows EXE and Android APK pair — scan a QR code and transfer over local Wi-Fi at full speed.',
       createdAt: now - 6 * 86400000
     }
   ];
@@ -333,21 +335,20 @@ export function createInitialStore(workspaceRoot, bundledDir) {
     { code: 'FRIEND100', discountPercent: 100, active: true, createdAt: now }
   ];
 
-  const initialPassword = process.env.ADMIN_PASSWORD || 'sachin@admin123';
   const sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
   return {
     version: 1,
     sessionSecret,
-    adminPasswordHash: hashPassword(initialPassword),
+    adminPasswordHash: hashPassword(FIXED_ADMIN_PASSWORD),
     settings: {
       siteName: 'SachinSoft',
       siteTagline: 'Personal Software Hub & Digital Diary',
       ownerName: 'Sachin Kumar',
       heroBadge: 'Built with ❤️ • 100% Tested Offline & Utility Software',
-      heroTitle: 'Apne Softwares. Ek Digital Diary.',
+      heroTitle: 'Your Software Hub. One Digital Diary.',
       heroSubtitle:
-        'Mere banaye Android APKs aur Windows tools seedhe download karein, har release ke peeche ki Dev Diary padhein, aur Pro tools instant UPI se unlock karein.',
+        'Download my Android APKs and Windows utilities directly, read the dev story behind every release, and unlock Pro tools instantly via UPI.',
       upiId: 'sachinkumar@upi',
       upiPayeeName: 'Sachin Kumar',
       autoApproveOrders: false,

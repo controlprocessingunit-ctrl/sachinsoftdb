@@ -7,12 +7,12 @@ import multer from 'multer';
 import QRCode from 'qrcode';
 import {
   extractBearerToken,
-  hashPassword,
   signSessionToken,
   verifyPassword,
   verifySessionToken
 } from './auth.js';
 import { StoreManager } from './store.js';
+import { DriveSyncManager } from './driveSync.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
@@ -20,13 +20,26 @@ const PROJECT_ROOT = path.resolve(__dirname, '..');
 export function createApp({
   dataDir = path.join(PROJECT_ROOT, 'data'),
   workspaceRoot = path.resolve(PROJECT_ROOT, '..'),
-  clientDistDir = path.join(PROJECT_ROOT, 'client', 'dist')
+  projectRoot = PROJECT_ROOT,
+  clientDistDir = path.join(PROJECT_ROOT, 'client', 'dist'),
+  enableDriveSync = true
 } = {}) {
-  const store = new StoreManager({ dataDir, workspaceRoot, projectRoot: PROJECT_ROOT });
+  const driveSync = enableDriveSync ? new DriveSyncManager() : null;
+  const store = new StoreManager({ dataDir, workspaceRoot, projectRoot, driveSync });
   const app = express();
   app.set('trust proxy', 1);
 
+  const readyPromise = driveSync
+    ? driveSync.initializeAndRestore(store)
+    : Promise.resolve(false);
+
   app.use(express.json({ limit: '4mb' }));
+
+  // Ensure initial Google Drive restore finishes before handling requests
+  app.use(async (_req, _res, next) => {
+    await readyPromise;
+    next();
+  });
 
   const storage = multer.diskStorage({
     destination: (_req, _file, cb) => cb(null, store.uploadsDir),
@@ -53,7 +66,7 @@ export function createApp({
 
   // ---------------- PUBLIC API ----------------
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, time: Date.now() });
+    res.json({ ok: true, time: Date.now(), driveSync: Boolean(driveSync?.enabled) });
   });
 
   app.get('/api/public/bootstrap', (_req, res) => {
@@ -124,7 +137,7 @@ export function createApp({
       return res.status(401).json({ error: 'Invalid admin password' });
     }
     const token = signSessionToken(
-      { role: 'admin', exp: Date.now() + 24 * 60 * 60 * 1000 },
+      { role: 'admin', exp: Date.now() + 7 * 24 * 60 * 60 * 1000 },
       store.state.sessionSecret
     );
     return res.json({ token });
@@ -149,12 +162,35 @@ export function createApp({
         pendingOrdersCount,
         totalDiaryEntries: store.state.diary.length
       },
+      driveSync: {
+        enabled: Boolean(driveSync?.enabled),
+        lastSyncAt: driveSync?.lastSyncAt || null,
+        lastError: driveSync?.lastError || ''
+      },
       settings: store.state.settings,
       software: store.state.software,
       diary: store.state.diary,
       orders: store.state.orders,
       coupons: store.state.coupons
     });
+  });
+
+  // ---------------- ADMIN BACKUP / RESTORE ----------------
+  app.get('/api/admin/backup', requireAdmin, (_req, res) => {
+    res.setHeader('Content-Disposition', 'attachment; filename="sachinsoftdb-backup.json"');
+    res.json(store.state);
+  });
+
+  app.post('/api/admin/restore', requireAdmin, (req, res) => {
+    const incoming = req.body;
+    if (!incoming || !Array.isArray(incoming.software) || !Array.isArray(incoming.diary)) {
+      return res.status(400).json({ error: 'Invalid backup JSON payload' });
+    }
+    store.applyExternalState(incoming);
+    if (driveSync?.enabled) {
+      driveSync.queueStoreSync(store.state);
+    }
+    return res.json({ restored: true });
   });
 
   // ---------------- ADMIN SOFTWARE CRUD ----------------
@@ -195,6 +231,9 @@ export function createApp({
     };
     store.state.software.unshift(item);
     store.save();
+    if (driveSync?.enabled) {
+      driveSync.queueUploadBinary(req.file.path, req.file.filename);
+    }
     return res.status(201).json({ software: item });
   });
 
@@ -219,6 +258,9 @@ export function createApp({
       storageRef = req.file.filename;
       fileName = path.basename(req.file.originalname);
       sizeBytes = req.file.size;
+      if (driveSync?.enabled) {
+        driveSync.queueUploadBinary(req.file.path, req.file.filename);
+      }
     }
 
     const updated = {
@@ -364,9 +406,6 @@ export function createApp({
         store.state.settings[k] = k === 'autoApproveOrders' ? Boolean(body[k]) : String(body[k]).trim();
       }
     }
-    if (body.newAdminPassword && String(body.newAdminPassword).trim().length >= 6) {
-      store.state.adminPasswordHash = hashPassword(String(body.newAdminPassword).trim());
-    }
     store.save();
     return res.json({ settings: store.state.settings });
   });
@@ -380,13 +419,15 @@ export function createApp({
     });
   }
 
-  return { app, store };
+  return { app, store, driveSync, readyPromise };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT) || 3000;
-  const { app } = createApp();
-  app.listen(port, () => {
-    console.log(`SoftDiaryStore running on http://localhost:${port}`);
+  const { app, readyPromise } = createApp();
+  readyPromise.finally(() => {
+    app.listen(port, () => {
+      console.log(`SoftDiaryStore running on http://localhost:${port}`);
+    });
   });
 }

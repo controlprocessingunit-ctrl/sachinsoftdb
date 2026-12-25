@@ -1,20 +1,33 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { createInitialStore } from './seed.js';
+import { createInitialStore, FIXED_ADMIN_PASSWORD } from './seed.js';
+import { hashPassword } from './auth.js';
 
 export class StoreManager {
-  constructor({ dataDir, workspaceRoot, projectRoot }) {
+  constructor({ dataDir, workspaceRoot, projectRoot, driveSync = null }) {
     this.dataDir = dataDir;
     this.uploadsDir = path.join(dataDir, 'uploads');
     this.storeFile = path.join(dataDir, 'store.json');
     this.workspaceRoot = path.resolve(workspaceRoot);
     this.bundledDir = path.resolve(projectRoot || workspaceRoot, 'binaries');
+    this.driveSync = driveSync;
 
     fs.mkdirSync(this.dataDir, { recursive: true });
     fs.mkdirSync(this.uploadsDir, { recursive: true });
 
     this.state = this.loadOrInit();
+  }
+
+  normalizePasswordAndSecrets(obj) {
+    // Always enforce the configured fixed admin password so it never drifts or resets
+    obj.adminPasswordHash = hashPassword(FIXED_ADMIN_PASSWORD);
+    if (process.env.SESSION_SECRET) {
+      obj.sessionSecret = process.env.SESSION_SECRET;
+    } else if (!obj.sessionSecret) {
+      obj.sessionSecret = crypto.randomBytes(32).toString('hex');
+    }
+    return obj;
   }
 
   loadOrInit() {
@@ -23,22 +36,32 @@ export class StoreManager {
         const raw = fs.readFileSync(this.storeFile, 'utf8');
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object' && Array.isArray(parsed.software)) {
-          return parsed;
+          return this.normalizePasswordAndSecrets(parsed);
         }
       } catch {
         // Fall through to re-init if corrupted
       }
     }
-    const fresh = createInitialStore(this.workspaceRoot, this.bundledDir);
-    this.save(fresh);
+    const fresh = this.normalizePasswordAndSecrets(
+      createInitialStore(this.workspaceRoot, this.bundledDir)
+    );
+    this.save(fresh, { skipDrive: true });
     return fresh;
   }
 
-  save(nextState = this.state) {
+  applyExternalState(parsed) {
+    const normalized = this.normalizePasswordAndSecrets(parsed);
+    this.save(normalized, { skipDrive: true });
+  }
+
+  save(nextState = this.state, { skipDrive = false } = {}) {
     this.state = nextState;
     const tmp = `${this.storeFile}.tmp`;
     fs.writeFileSync(tmp, JSON.stringify(nextState, null, 2), 'utf8');
     fs.renameSync(tmp, this.storeFile);
+    if (!skipDrive && this.driveSync) {
+      this.driveSync.queueStoreSync(this.state);
+    }
   }
 
   getPublicBootstrap() {
@@ -66,8 +89,12 @@ export class StoreManager {
         totalDownloads,
         totalDiaryEntries: diary.length
       },
-      software: [...software].sort((a, b) => Number(b.featured) - Number(a.featured) || b.updatedAt - a.updatedAt),
-      diary: [...diary].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt - a.createdAt)
+      software: [...software].sort(
+        (a, b) => Number(b.featured) - Number(a.featured) || b.updatedAt - a.updatedAt
+      ),
+      diary: [...diary].sort(
+        (a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt - a.createdAt
+      )
     };
   }
 
@@ -155,7 +182,10 @@ export class StoreManager {
 
     this.state.orders.unshift(order);
     this.save();
-    return { order, upiLink: isFreeNow ? null : this.buildUpiLink({ amountInr: pricing.finalPrice, orderId }) };
+    return {
+      order,
+      upiLink: isFreeNow ? null : this.buildUpiLink({ amountInr: pricing.finalPrice, orderId })
+    };
   }
 
   submitOrderUtr({ orderId, utr }) {
